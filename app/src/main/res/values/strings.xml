@@ -112,7 +112,7 @@
     <string name="unit_watt"> W</string>
 
     <string name="field_climb_name">Profil de montée</string>
-    <string name="field_climb_description">Le profil de montée seul, le même que celui de Ride + Climb dans une côte : ce qui arrive sur la portée réglée, et dans une côte la côte entière du pied au sommet, avec la distance et le dénivelé jusqu\'au sommet et la pente des 600 m qui viennent, comme le ClimbPro du Karoo.</string>
+    <string name="field_climb_description">Le profil de montée seul, le même que celui de Ride + Climb dans une côte : ce qui arrive sur la portée réglée, et dans une côte la côte entière du pied au sommet, avec la distance et le dénivelé jusqu\'au sommet et la pente des 600 m qui viennent, comme le ClimbPro du Karoo, et le rapport engagé dans le coin haut droit.</string>
     <string name="field_climb_top_name">Profil de montée (haut)</string>
     <string name="field_climb_top_description">La moitié haute d\'un profil de montée deux fois plus haut. À poser pleine largeur, juste au-dessus de « Profil de montée (bas) » : les deux se lisent comme un seul champ.</string>
     <string name="field_climb_bottom_name">Profil de montée (bas)</string>
@@ -184,14 +184,14 @@
     <string name="field_compact_name">Ride compact</string>
     <string name="field_compact_description">Trois cases de Ride + Climb — vitesse, puissance 3 s et fréquence cardiaque, ces deux-là à la couleur de leur zone — écrites à la même taille. Pour une bande sur toute la largeur ; « Profil à venir » se pose dessous.</string>
     <string name="field_edge_name">Ride + Climb</string>
-    <string name="field_edge_description">Le tableau de l\'Edge repris pour le Karoo, clair ou sombre selon le thème réglé sur l\'appareil : vitesse et sa moyenne, puissance 3 s et sa moyenne, fréquence cardiaque, cadence, puis distance, D+ restant, pente, restant, température et heure d\'arrivée. Dans une côte, le profil de montée remplace les six cases du bas.</string>
+    <string name="field_edge_description">Le tableau de l\'Edge repris pour le Karoo, clair ou sombre selon le thème réglé sur l\'appareil : vitesse et sa moyenne, puissance 3 s et sa moyenne, fréquence cardiaque, cadence, puis distance, D+ restant, rapport engagé, restant, température et heure d\'arrivée. Dans une côte, le profil de montée, rapport engagé en coin, remplace les six cases du bas.</string>
     <string name="edge_label_speed">VITESSE</string>
     <string name="edge_label_power">PUISS. 3S</string>
     <string name="edge_label_heart_rate">FC</string>
     <string name="edge_label_cadence">CAD</string>
     <string name="edge_label_distance">DIST</string>
     <string name="edge_label_elevation_remaining">D+ REST.</string>
-    <string name="edge_label_grade">PENTE</string>
+    <string name="edge_label_gear">RAPPORT</string>
     <string name="edge_label_remaining">RESTE</string>
     <string name="edge_label_temperature">TEMP</string>
     <string name="edge_label_arrival">ARRIVÉE</string>

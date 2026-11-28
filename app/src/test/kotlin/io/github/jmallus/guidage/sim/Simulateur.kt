@@ -226,7 +226,7 @@ class Simulateur(
     ): Bitmap = ProfileRenderer.render(
         largeur,
         hauteur,
-        DashboardModels.profileBand(
+        DashboardModels.profilMontee(
             context, instantane(secondes), reglages(), preview = false,
             rideData = releve(secondes),
             nowMillis = departMillis + (secondes * 1_000).toLong(),

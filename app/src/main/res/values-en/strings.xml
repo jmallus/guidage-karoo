@@ -108,7 +108,7 @@
     <string name="unit_watt"> W</string>
 
     <string name="field_climb_name">Climb profile</string>
-    <string name="field_climb_description">The climb profile on its own, the same one Ride + Climb shows on a climb: what is coming over the set range, and on a climb the whole climb from foot to summit, with distance and elevation to the top and the gradient of the next 600 m, like the Karoo ClimbPro.</string>
+    <string name="field_climb_description">The climb profile on its own, the same one Ride + Climb shows on a climb: what is coming over the set range, and on a climb the whole climb from foot to summit, with distance and elevation to the top and the gradient of the next 600 m, like the Karoo ClimbPro, and the gear engaged in the top right corner.</string>
     <string name="field_climb_top_name">Climb profile (top)</string>
     <string name="field_climb_top_description">The top half of a climb profile twice as tall. Place it full width, right above “Climb profile (bottom)”: the two read as a single field.</string>
     <string name="field_climb_bottom_name">Climb profile (bottom)</string>
@@ -180,14 +180,14 @@
     <string name="field_compact_name">Ride compact</string>
     <string name="field_compact_description">Three Ride + Climb cells — speed, 3 s power and heart rate, the latter two in their zone colour — all written at the same size. For a full-width band; place « Route profile ahead » below it.</string>
     <string name="field_edge_name">Ride + Climb</string>
-    <string name="field_edge_description">The Edge dashboard brought to the Karoo, light or dark following the theme set on the device: speed and its average, 3 s power and its average, heart rate, cadence, then distance, elevation gain remaining, grade, distance remaining, temperature and arrival time. On a climb, the climb profile replaces the six bottom cells.</string>
+    <string name="field_edge_description">The Edge dashboard brought to the Karoo, light or dark following the theme set on the device: speed and its average, 3 s power and its average, heart rate, cadence, then distance, elevation gain remaining, gear engaged, distance remaining, temperature and arrival time. On a climb, the climb profile, gear engaged in the corner, replaces the six bottom cells.</string>
     <string name="edge_label_speed">SPEED</string>
     <string name="edge_label_power">POWER 3S</string>
     <string name="edge_label_heart_rate">HR</string>
     <string name="edge_label_cadence">CAD</string>
     <string name="edge_label_distance">DIST</string>
     <string name="edge_label_elevation_remaining">GAIN LEFT</string>
-    <string name="edge_label_grade">GRADE</string>
+    <string name="edge_label_gear">GEAR</string>
     <string name="edge_label_remaining">LEFT</string>
     <string name="edge_label_temperature">TEMP</string>
     <string name="edge_label_arrival">ARRIVAL</string>
