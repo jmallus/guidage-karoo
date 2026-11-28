@@ -131,31 +131,10 @@ class FenetreSimulateur(
             )
             plan.font = Font(Font.SANS_SERIF, Font.PLAIN, 11)
 
-            val premier = affiches.first()
-            val hauteurPrincipale = (premier.second.height * facteur).toInt()
-            val y = (height - hauteurPrincipale) / 2
-            val x = MARGE_REGLE + 12
-
-            plan.dessiner(premier, x, y)
-            dessinerRegle(plan, x, y, hauteurPrincipale)
-
-            var colonne = x + (premier.second.width * facteur).toInt() + ECART_COLONNES
-            var haut = y
-            var largeurColonne = 0
-            affiches.drop(1).forEach { champ ->
-                val hauteurChamp = (champ.second.height * facteur).toInt() + ECART_CHAMPS + LIBELLE
-                // On repart en haut d'une nouvelle colonne dès que la pile dépasserait le
-                // champ principal : six champs empilés feraient une fenêtre trois fois plus
-                // haute que l'écran qu'elle prétend montrer.
-                if (haut > y && haut - y + hauteurChamp > hauteurPrincipale) {
-                    colonne += largeurColonne + ECART_COLONNES
-                    haut = y
-                    largeurColonne = 0
-                }
-                plan.dessiner(champ, colonne, haut)
-                largeurColonne = max(largeurColonne, (champ.second.width * facteur).toInt())
-                haut += hauteurChamp
-            }
+            val images = affiches.map { it.second }
+            val positions = disposition(images).positions
+            affiches.forEachIndexed { i, champ -> plan.dessiner(champ, positions[i].x, positions[i].y) }
+            dessinerRegle(plan, positions[0].x, positions[0].y, (images[0].height * facteur).toInt())
         }
 
         /** Le champ, et son nom juste au-dessus : sans lui, on juge une image sans savoir laquelle. */
@@ -329,32 +308,65 @@ class FenetreSimulateur(
      * champs arrivent, elle se recalcule sur eux et la fenêtre se réajuste une fois.
      */
     private fun tailleVoulue(): Dimension {
-        val images = affiches.map { it.second }
-        val principal = images.firstOrNull()
-        val largeurPrincipale = ((principal?.width ?: largeurChamp) * facteur).toInt()
-        val hauteurPrincipale = ((principal?.height ?: hauteurChamp) * facteur).toInt()
-
-        // La même mise en colonnes qu'au dessin, comptée à blanc : la fenêtre doit s'ouvrir à
-        // la taille de ce qu'elle affichera, et non l'apprendre en le peignant.
-        var largeurAnnexes = 0
-        var largeurColonne = 0
-        var haut = 0
-        images.drop(1).forEach { image ->
-            val hauteurChampAnnexe = (image.height * facteur).toInt() + ECART_CHAMPS + LIBELLE
-            if (haut > 0 && haut + hauteurChampAnnexe > hauteurPrincipale) {
-                largeurAnnexes += largeurColonne + ECART_COLONNES
-                haut = 0
-                largeurColonne = 0
-            }
-            largeurColonne = max(largeurColonne, (image.width * facteur).toInt())
-            haut += hauteurChampAnnexe
+        // Avant la première image, seul l'écran de l'appareil est connu.
+        val images = affiches.map { it.second }.ifEmpty {
+            listOf(BufferedImage(largeurChamp, hauteurChamp, BufferedImage.TYPE_INT_ARGB))
         }
-        if (largeurColonne > 0) largeurAnnexes += largeurColonne + ECART_COLONNES
+        val (_, largeur, hauteur) = disposition(images)
+        return Dimension(largeur + 24, hauteur + 12)
+    }
 
-        return Dimension(
-            MARGE_REGLE + 12 + largeurPrincipale + largeurAnnexes + 24,
-            max(hauteurPrincipale, haut) + LIBELLE + 24,
-        )
+    private data class Disposition(val positions: List<java.awt.Point>, val largeur: Int, val hauteur: Int)
+
+    /**
+     * La place de chaque champ, et la taille totale qu'ils occupent.
+     *
+     * Le premier champ tient sa colonne, sa règle graduée à gauche ; les autres s'empilent en
+     * colonnes qui ne dépassent pas sa hauteur — six champs empilés feraient une fenêtre trois
+     * fois plus haute que l'écran qu'elle prétend montrer. Les colonnes se répartissent
+     * ensuite sur **deux lignes** : toutes de front, la fenêtre débordait d'un écran de
+     * portable. Un seul calcul sert au dessin et à la taille de la fenêtre, qui doit s'ouvrir
+     * à la taille de ce qu'elle affichera, et non l'apprendre en le peignant.
+     */
+    private fun disposition(images: List<BufferedImage>): Disposition {
+        val hauteurPrincipale = (images[0].height * facteur).toInt()
+
+        // Les colonnes, chacune la liste des indices de ses champs.
+        val colonnes = mutableListOf(mutableListOf(0))
+        // Le premier champ annexe ouvre toujours sa colonne : la principale est à lui seul.
+        var haut = 0
+        for (i in 1 until images.size) {
+            val hauteurChamp = (images[i].height * facteur).toInt() + ECART_CHAMPS + LIBELLE
+            if (i == 1 || haut + hauteurChamp > hauteurPrincipale + ECART_CHAMPS + LIBELLE) {
+                colonnes += mutableListOf<Int>()
+                haut = 0
+            }
+            colonnes.last() += i
+            haut += hauteurChamp
+        }
+
+        val parLigne = (colonnes.size + LIGNES - 1) / LIGNES
+        val positions = arrayOfNulls<java.awt.Point>(images.size)
+        var largeurTotale = 0
+        var y = LIBELLE + 6
+        colonnes.chunked(parLigne).forEach { ligne ->
+            var x = MARGE_REGLE + 12
+            var hauteurLigne = 0
+            ligne.forEach { colonne ->
+                var yChamp = y
+                var largeurColonne = 0
+                colonne.forEach { i ->
+                    positions[i] = java.awt.Point(x, yChamp)
+                    yChamp += (images[i].height * facteur).toInt() + ECART_CHAMPS + LIBELLE
+                    largeurColonne = max(largeurColonne, (images[i].width * facteur).toInt())
+                }
+                hauteurLigne = max(hauteurLigne, yChamp - y)
+                x += largeurColonne + ECART_COLONNES
+            }
+            largeurTotale = max(largeurTotale, x)
+            y += hauteurLigne + ECART_LIGNES
+        }
+        return Disposition(positions.map { it!! }, largeurTotale, y - ECART_LIGNES)
     }
 
     /**
@@ -365,7 +377,8 @@ class FenetreSimulateur(
      */
     private fun ligneAide(): String {
         val largeurMm = largeurChamp * facteur / (pointsParPouce / MM_PAR_POUCE)
-        return " %.1f mm de large (×%.2f, écran déclaré à %.0f ppp) · %s".format(
+        // Sur deux lignes : d'un seul tenant, elle imposait sa largeur à toute la fenêtre.
+        return "<html>&nbsp;%.1f mm de large (×%.2f, écran déclaré à %.0f ppp)<br>&nbsp;%s</html>".format(
             largeurMm,
             echelle,
             pointsParPouce,
@@ -400,6 +413,12 @@ class FenetreSimulateur(
 
         /** Blanc entre la colonne du tableau de bord et celle des autres champs. */
         const val ECART_COLONNES = 28
+
+        /** Nombre de lignes sur lesquelles les colonnes de champs se répartissent. */
+        const val LIGNES = 2
+
+        /** Blanc entre deux lignes de colonnes. */
+        const val ECART_LIGNES = 14
 
         /** Blanc entre deux champs empilés. */
         const val ECART_CHAMPS = 10
