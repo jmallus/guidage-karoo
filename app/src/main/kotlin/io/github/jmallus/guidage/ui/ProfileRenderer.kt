@@ -88,6 +88,12 @@ data class ProfileFieldModel(
     val rejointe: Rejointe? = null,
     /** « rejointe · 1,2 km », écrit au-dessus de la portion masquée. */
     val rejointeLabel: String? = null,
+    /**
+     * Le rapport engagé, « 50×17 », écrit dans le coin haut droit sur le jaune de l'itinéraire ;
+     * null pour ne pas l'écrire. Le tableau gravel, Ride + Climb dans une côte et le profil de
+     * montée le portent ; le « Profil à venir » non.
+     */
+    val rapport: String? = null,
 )
 
 /**
@@ -141,6 +147,35 @@ object ProfileRenderer {
         palette: Palette,
         encreMinimaleMm: Float = Lisibilite.ENCRE_MINIMALE_MM,
     ) {
+        val rapport = model.rapport
+        if (rapport == null) {
+            drawProfil(canvas, area, model, palette, encreMinimaleMm)
+            return
+        }
+        // Le rapport prend le coin haut droit, là où le profil écrit le rang d'une côte : le
+        // rang est alors retiré du profil et écrit à gauche du rapport.
+        val rang = model.rangeLabel
+        drawProfil(canvas, area, model.copy(rangeLabel = null), palette, encreMinimaleMm)
+        // Aux dimensions de l'étiquette du compteur, sur le jaune de l'itinéraire.
+        val boite = drawCornerLabel(canvas, area, rapport, KarooColors.LEMON_YELLOW, encreMinimaleMm, enTeteRapport(area))
+        rang?.let {
+            val corps = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = boite.height()
+                typeface = Typeface.DEFAULT_BOLD
+                color = palette.textPrimary
+                textAlign = Paint.Align.RIGHT
+            }
+            canvas.drawText(it, boite.left - boite.height() * 0.4f, boite.bottom - boite.height() * 0.2f, corps)
+        }
+    }
+
+    private fun drawProfil(
+        canvas: Canvas,
+        area: RectF,
+        model: ProfileFieldModel,
+        palette: Palette,
+        encreMinimaleMm: Float,
+    ) {
         val width = area.width()
         val height = area.height()
         val padding = (min(width, height) * 0.04f).coerceIn(2f, 8f)
@@ -169,9 +204,21 @@ object ProfileRenderer {
         //
         // L'en-tête du zoom de côte grossit de même : distance et dénivelé jusqu'au sommet sont
         // alors ce qu'on vient chercher sur le bandeau.
+        //
+        // Avec le rapport engagé, l'en-tête prend les corps du tableau de guidage : distance au
+        // compteur ou au sommet et rapport s'y lisent d'aussi loin.
         val grosEnTete = model.positionLabel != null || model.climbZoom != null
-        val enTete = if (grosEnTete) labelSize * POSITION_LABEL_SCALE else labelSize
-        val top = area.top + padding + if (entetes) enTete else 0f
+        val enTeteBase = if (grosEnTete) labelSize * POSITION_LABEL_SCALE else labelSize
+        val enTete = if (model.rapport != null) max(enTeteBase, enTeteRapport(area)) else enTeteBase
+        // La ligne où s'appuient les libellés du haut, et sous elle le haut du tracé. Le rapport
+        // engagé, en cartouche dans le coin, touchait la crête dès qu'un sommet montait au bord :
+        // le tracé descend alors sous l'en-tête, les libellés restant à leur place. Les points
+        // d'intérêt descendent moins que la silhouette : leurs marques restent juste sous
+        // l'en-tête, où l'œil les cherche, au lieu de suivre la crête.
+        val topEnTete = area.top + padding + if (entetes) enTete else 0f
+        val avecRapport = entetes && model.rapport != null
+        val topPoi = topEnTete + if (avecRapport) labelSize * ECART_POI_SOUS_RAPPORT else 0f
+        val top = topEnTete + if (avecRapport) labelSize * ECART_SOUS_RAPPORT else 0f
         val bottom = area.bottom - padding - axis
         val left = area.left + padding
         val right = area.right - padding
@@ -203,7 +250,7 @@ object ProfileRenderer {
         if (model.climbZoom == null) {
             drawClimbMarkers(canvas, model, scale, left, top, right, bottom, labelSize, palette)
         }
-        drawPoiMarkers(canvas, model, scale, left, top, right, bottom)
+        drawPoiMarkers(canvas, model, scale, left, topPoi, right, bottom)
         if (model.climbZoom == null) model.rejointe?.let { drawRejointe(canvas, model, it, scale, left, top, right, bottom, labelSize) }
         val cote = model.climbZoom
         if (cote != null) {
@@ -215,13 +262,14 @@ object ProfileRenderer {
         } else {
             drawAxis(canvas, model, scale, left, right, bottom, tickSize, labelled, palette)
         }
-        drawPositionMarker(canvas, positionX, top, bottom)
+        // Le trait de position remonte jusqu'à son étiquette, par-dessus l'écart.
+        drawPositionMarker(canvas, positionX, if (etiquette != null) topEnTete else top, bottom)
         if (entetes) {
-            val corpsEnTete = if (model.climbZoom != null) labelSize * POSITION_LABEL_SCALE else labelSize
-            drawLabels(canvas, model, left, right, top, corpsEnTete, palette)
+            val corpsEnTete = if (model.climbZoom != null) enTete else labelSize
+            drawLabels(canvas, model, left, right, topEnTete, corpsEnTete, palette)
         }
         if (etiquette != null) {
-            drawPositionLabel(canvas, etiquette, positionX, left, right, top, labelSize * POSITION_LABEL_SCALE, palette)
+            drawPositionLabel(canvas, etiquette, positionX, left, right, topEnTete, enTete, palette)
         }
     }
 
@@ -276,11 +324,13 @@ object ProfileRenderer {
         label: String,
         fond: Int,
         encreMinimaleMm: Float = Lisibilite.ENCRE_MINIMALE_MM,
+        /** Une hauteur plus grande que celle de l'étiquette du compteur, quand il en faut une. */
+        hauteurMin: Float = 0f,
     ): RectF {
         val height = area.height()
         val padding = (min(area.width(), height) * 0.04f).coerceIn(2f, 8f)
         val labelSize = max((height * 0.16f).coerceAtMost(26f), Lisibilite.corpsPourCapitale(encreMinimaleMm))
-        val hauteur = labelSize * POSITION_LABEL_SCALE
+        val hauteur = max(labelSize * POSITION_LABEL_SCALE, hauteurMin)
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = POSITION_LABEL_INK
             textSize = hauteur * POSITION_LABEL_RATIO
@@ -296,6 +346,14 @@ object ProfileRenderer {
         canvas.drawText(label, boite.centerX(), boite.centerY() - (text.descent() + text.ascent()) / 2f, text)
         return boite
     }
+
+    /**
+     * La hauteur de l'en-tête quand le rapport y est écrit : celle du titre du tableau de
+     * guidage, ENTETE_RAPPORT px pour 478 px de large, sans dépasser une part de la hauteur
+     * du champ, qui doit garder sa silhouette.
+     */
+    private fun enTeteRapport(area: RectF): Float =
+        min(ENTETE_RAPPORT * area.width() / LARGEUR_REF, area.height() * ENTETE_RAPPORT_PART_MAX)
 
     /** Demi-largeur de l'étiquette de position, le blanc autour du nombre compris. */
     private fun positionLabelHalfWidth(label: String, labelSize: Float): Float {
@@ -1137,6 +1195,19 @@ object ProfileRenderer {
      * taille des libellés, il fallait s'y reprendre à deux fois après une sortie.
      */
     private const val POSITION_LABEL_SCALE = 1.2f
+
+    /** L'écart entre l'en-tête et le haut du tracé quand le rapport est écrit, en corps de libellé. */
+    private const val ECART_SOUS_RAPPORT = 0.75f
+
+    /** Le même écart pour les marques des points d'intérêt, qui restent plus près de l'en-tête. */
+    private const val ECART_POI_SOUS_RAPPORT = 0.35f
+
+    /** Le corps du titre de côte du tableau de guidage, en px pour [LARGEUR_REF] de large. */
+    private const val ENTETE_RAPPORT = 34f
+    private const val LARGEUR_REF = 478f
+
+    /** La part de la hauteur du champ que l'en-tête agrandi ne dépasse pas. */
+    private const val ENTETE_RAPPORT_PART_MAX = 0.24f
 
     /** Les pas possibles des graduations à échelle régulière, dans l'unité du coureur. */
     private val ABSOLUTE_LADDER = listOf(0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0)

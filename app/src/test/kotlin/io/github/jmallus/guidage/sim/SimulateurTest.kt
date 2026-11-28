@@ -539,6 +539,14 @@ class SimulateurTest {
         // La case du virage, qui lisait le fond de carte, est redevenue la température.
         val temperature = simulateur.modeleEdge(carte).bas[4]
         assertTrue("le Tableau Edge n'affiche pas la température : ${temperature.valeur}", temperature.valeur != "--")
+        // La case de la pente porte le rapport engagé, en chiffres ; dans une côte, le profil
+        // qui remplace les cases le reprend dans son coin.
+        val rapport = simulateur.modeleEdge(carte).bas[2]
+        assertTrue("le Tableau Edge n'affiche pas le rapport : ${rapport.valeur}", rapport.valeur != "--")
+        assertTrue(
+            "le profil de côte du Tableau Edge ne porte pas le rapport",
+            simulateur.modeleEdge(dansLaCote).profilCote?.rapport != null,
+        )
         assertTrue("le tableau gravel est vide", couleursDistinctes(simulateur.imageGravel(carte)) > 20)
 
         assertTrue("la scène du carrefour est vide", couleursDistinctes(carrefour) > 6)

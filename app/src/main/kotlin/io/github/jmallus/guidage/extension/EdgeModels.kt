@@ -42,8 +42,9 @@ object EdgeModels {
         // l'itinéraire, qui suffit au tableau de guidage, faisait basculer l'écran sur des
         // bosses que le Karoo ne compte pas : le coureur perdait ses six cases sans que rien
         // sur l'appareil ne dise qu'une montée commençait.
+        // Le profil porte le rapport engagé, qui sans cela disparaîtrait avec sa case.
         val profil = if (rideData.climb.onClimb) {
-            DashboardModels.profileBand(context, snapshot, settings, preview, rideData, nowMillis)
+            DashboardModels.profilMontee(context, snapshot, settings, preview, rideData, nowMillis)
         } else {
             null
         }
@@ -89,11 +90,11 @@ object EdgeModels {
                         ?.let { denivele(it, units) } ?: VIDE,
                     unite = uniteDenivele(units),
                 ),
+                // Le rapport engagé, en chiffres comme sur le tableau gravel, à la place de la
+                // pente : le coureur l'a demandé, la pente se lisant déjà au profil dans une côte.
                 EdgeCase(
-                    libelle = context.getString(R.string.edge_label_grade),
-                    valeur = rideData.grade?.let { String.format(java.util.Locale.getDefault(), "%.1f", it) } ?: VIDE,
-                    unite = "%",
-                    fond = rideData.grade?.let { Zones.gradeColor(it) },
+                    libelle = context.getString(R.string.edge_label_gear),
+                    valeur = GuidageModels.rapport(DashboardModels.drivetrainModel(context, rideData)) ?: VIDE,
                     aDroite = true,
                 ),
                 EdgeCase(

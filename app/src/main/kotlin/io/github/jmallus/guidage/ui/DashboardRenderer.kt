@@ -125,8 +125,6 @@ data class DashboardModel(
     val palette: Palette,
     /** Version gravel : la colonne de gauche — vitesse, puissance, cœur. */
     val colonneGravel: List<Tile> = emptyList(),
-    /** Version gravel : le rapport engagé, écrit en haut à droite du profil. */
-    val rapport: String? = null,
 )
 
 object DashboardRenderer {
@@ -247,30 +245,15 @@ object DashboardRenderer {
         }
 
         val bande = RectF(padding, bandTop, width - padding, height - padding)
-        // Le rapport prend le coin haut droit du profil, là où celui-ci écrit le rang d'une
-        // côte : le rang est alors retiré du profil et écrit à gauche du rapport.
-        val rang = model.profileBand?.rangeLabel?.takeIf { model.rapport != null }
+        // Le profil porte lui-même le rapport engagé dans son coin haut droit.
         model.profileBand?.let { band ->
             ProfileRenderer.draw(
                 canvas = canvas,
                 area = bande,
-                model = if (rang != null) band.copy(rangeLabel = null) else band,
+                model = band,
                 palette = model.palette,
                 encreMinimaleMm = encreMinimaleMm,
             )
-        }
-        model.rapport?.let { rapport ->
-            // Aux dimensions de l'étiquette du compteur, sur le jaune de l'itinéraire.
-            val boite = ProfileRenderer.drawCornerLabel(canvas, bande, rapport, KarooColors.LEMON_YELLOW, encreMinimaleMm)
-            rang?.let {
-                val corps = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = boite.height()
-                    typeface = Typeface.DEFAULT_BOLD
-                    color = model.palette.textPrimary
-                    textAlign = Paint.Align.RIGHT
-                }
-                canvas.drawText(it, boite.left - boite.height() * 0.4f, boite.bottom - boite.height() * 0.2f, corps)
-            }
         }
         return bitmap
     }

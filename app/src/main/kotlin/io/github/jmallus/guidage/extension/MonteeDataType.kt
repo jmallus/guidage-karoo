@@ -64,7 +64,7 @@ class MonteeDataType(
                 // modèle, et un rendu en cours n'empile pas ceux qui arrivent.
                 .auPlusUneFoisPar(PERIODE_RENDU_MS)
                 .map { (snapshot, rideData, settings) ->
-                    DashboardModels.profileBand(
+                    DashboardModels.profilMontee(
                         context, snapshot, settings,
                         preview = config.preview && !snapshot.state.navigating,
                         rideData = rideData,

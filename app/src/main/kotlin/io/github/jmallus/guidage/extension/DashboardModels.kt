@@ -96,14 +96,17 @@ object DashboardModels {
             drivetrain = drivetrainModel(context, rideData),
             heartRateTile = heartRateTile(context, rideData),
             remainingTile = remainingTile(context, rideData, units),
-            profileBand = profileBand(context, snapshot, settings, preview, rideData, nowMillis),
+            profileBand = if (gravel) {
+                profilMontee(context, snapshot, settings, preview, rideData, nowMillis)
+            } else {
+                profileBand(context, snapshot, settings, preview, rideData, nowMillis)
+            },
             palette = FieldPalette.of(context),
             colonneGravel = if (gravel) {
                 effortTiles(context, units, rideData).let { listOf(it[0], it[2]) } + heartRateTile(context, rideData)
             } else {
                 emptyList()
             },
-            rapport = if (gravel) GuidageModels.rapport(drivetrainModel(context, rideData)) else null,
         )
     }
 
@@ -128,6 +131,22 @@ object DashboardModels {
      * répondent chacun à sa question, et c'est le même modèle et le même rendu qui servent
      * les deux.
      */
+    /**
+     * Le bandeau, avec le rapport engagé dans son coin haut droit : celui du tableau gravel,
+     * du champ « Profil de montée » et de Ride + Climb dans une côte. Une seule construction,
+     * pour qu'ils écrivent le rapport de la même façon.
+     */
+    internal fun profilMontee(
+        context: Context,
+        snapshot: GuidanceSnapshot,
+        settings: GuidageSettings,
+        preview: Boolean,
+        rideData: RideData,
+        nowMillis: Long,
+    ): ProfileFieldModel =
+        profileBand(context, snapshot, settings, preview, rideData, nowMillis)
+            .copy(rapport = GuidageModels.rapport(drivetrainModel(context, rideData)))
+
     internal fun profileBand(
         context: Context,
         snapshot: GuidanceSnapshot,
