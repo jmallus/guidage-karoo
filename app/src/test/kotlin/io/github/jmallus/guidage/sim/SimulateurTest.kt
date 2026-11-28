@@ -432,7 +432,7 @@ class SimulateurTest {
         ecrire(simulateur.imageMontee(dansLaCote), File(dossier, "champ-montee.png"))
     }
 
-    /** Maquette : le profil de montée sur deux champs empilés, comparé au champ seul. */
+    /** Le profil de montée scindé : ses deux moitiés se raccordent d'un champ à l'autre. */
     @Test
     fun `le profil de montee scinde se raccorde d'un champ a l'autre`() {
         val simulateur = Simulateur(context)
@@ -710,7 +710,7 @@ class SimulateurTest {
         champ("Bilan 1/2", pageDeBilan(simulateur, secondes, Simulateur.PAGES_BILAN[0])),
         champ("Bilan 2/2", pageDeBilan(simulateur, secondes, Simulateur.PAGES_BILAN[1])),
         champ("Profil de montée", simulateur.imageMontee(secondes)),
-        champ("Profil de montée scindé (maquette)", simulateur.imageMonteeScindeeSurPage(secondes)),
+        champ("Profil de montée (haut + bas)", simulateur.imageMonteeScindeeSurPage(secondes)),
     )
 
     private fun champ(nom: String, image: Bitmap) =

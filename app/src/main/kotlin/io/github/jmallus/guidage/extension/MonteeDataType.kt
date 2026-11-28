@@ -11,12 +11,15 @@ import io.github.jmallus.guidage.settings.SettingsRepository
 import io.github.jmallus.guidage.ui.BitmapField
 import io.github.jmallus.guidage.ui.FieldPalette
 import io.github.jmallus.guidage.ui.ProfileRenderer
+import android.graphics.Bitmap
 import io.hammerhead.karooext.extension.DataTypeImpl
+import io.hammerhead.karooext.models.RideProfile
 import io.hammerhead.karooext.internal.ViewEmitter
 import io.hammerhead.karooext.models.UpdateGraphicConfig
 import io.hammerhead.karooext.models.ViewConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -30,6 +33,9 @@ import kotlinx.coroutines.launch
  * l'échelle comprimée — mais à celle du bandeau : ce qui arrive, sur la portée réglée, et
  * dans une côte la côte entière du pied au sommet, recalée sur le ClimbPro du Karoo. Le
  * construire par le même chemin que le bandeau garantit qu'il en dit exactement autant.
+ *
+ * Avec une [moitie], c'est l'une des deux parts du profil scindé (voir [ProfilScinde]) : le
+ * même profil, dessiné à la hauteur des deux champs réunis, dont celui-ci ne garde que sa part.
  */
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 class MonteeDataType(
@@ -37,13 +43,16 @@ class MonteeDataType(
     private val rideDataProvider: RideDataProvider,
     private val settingsRepository: SettingsRepository,
     extension: String,
-) : DataTypeImpl(extension, TYPE_ID) {
+    private val moitie: MoitieProfil? = null,
+    /** La page en cours, pour lire la hauteur de l'autre moitié ; inutile au champ entier. */
+    private val pageActive: Flow<RideProfile.Page?> = flowOf(null),
+) : DataTypeImpl(extension, moitie?.typeId ?: TYPE_ID) {
 
     private val glance = GlanceRemoteViews()
 
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         val job = CoroutineScope(Dispatchers.IO).launch {
-            FieldReportStore(context).record(TYPE_ID, config)
+            FieldReportStore(context).record(typeId, config)
             emitter.onNext(UpdateGraphicConfig(showHeader = false))
 
             combine(
@@ -63,9 +72,17 @@ class MonteeDataType(
                     )
                 }
                 .distinctUntilChanged()
-                .map { model ->
+                .combine(rangsAutre()) { model, rangsAutre -> model to rangsAutre }
+                .map { (model, rangsAutre) ->
                     val (width, height) = FieldSize.of(config)
-                    ProfileRenderer.render(width, height, model, FieldPalette.of(context))
+                    val palette = FieldPalette.of(context)
+                    if (moitie == null) {
+                        ProfileRenderer.render(width, height, model, palette)
+                    } else {
+                        val cadre = ProfilScinde.cadre(moitie, height, config.gridSize.second, rangsAutre)
+                        val entier = ProfileRenderer.render(width, cadre.hauteurTotale, model, palette)
+                        Bitmap.createBitmap(entier, 0, cadre.decalage, width, height)
+                    }
                 }
                 .collect { bitmap ->
                     val composed = glance.compose(context, DpSize.Unspecified) { BitmapField(bitmap) }
@@ -74,6 +91,14 @@ class MonteeDataType(
         }
         emitter.setCancellable { job.cancel() }
     }
+
+    /** La hauteur de l'autre moitié sur la grille ; null pour le champ entier ou si elle manque. */
+    private fun rangsAutre(): Flow<Int?> =
+        if (moitie == null) {
+            flowOf(null)
+        } else {
+            pageActive.map { ProfilScinde.rangsAutre(it, moitie, extension) }.distinctUntilChanged()
+        }
 
     companion object {
         const val TYPE_ID = "montee"

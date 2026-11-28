@@ -109,6 +109,10 @@
 
     <string name="field_climb_name">Climb profile</string>
     <string name="field_climb_description">The climb profile on its own, the same one Ride + Climb shows on a climb: what is coming over the set range, and on a climb the whole climb from foot to summit, with distance and elevation to the top and the gradient of the next 600 m, like the Karoo ClimbPro.</string>
+    <string name="field_climb_top_name">Climb profile (top)</string>
+    <string name="field_climb_top_description">The top half of a climb profile twice as tall. Place it full width, right above “Climb profile (bottom)”: the two read as a single field.</string>
+    <string name="field_climb_bottom_name">Climb profile (bottom)</string>
+    <string name="field_climb_bottom_description">The bottom half of a climb profile twice as tall. Place it full width, right below “Climb profile (top)”: the two read as a single field.</string>
     <string name="pair_label_gear">GEAR</string>
     <string name="field_level_heart_name">Average HR</string>
     <string name="field_level_heart_description">The ride\'s average heart rate, with the maximum reached right beside it, on a flat of the colour of the zone the average falls into. An average alone says nothing: it is its distance from the maximum that tells you whether the ride was steady or made of hard efforts. Fits in an ordinary tile.</string>
