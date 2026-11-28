@@ -69,6 +69,24 @@
         icon="@drawable/ic_climb" />
 
     <!--
+      Le profil de montée scindé : deux champs à poser l'un sous l'autre, pleine largeur,
+      qui se lisent comme un seul profil deux fois plus haut. Voir ProfilScinde.
+    -->
+    <DataType
+        typeId="montee-haut"
+        displayName="@string/field_climb_top_name"
+        description="@string/field_climb_top_description"
+        graphical="true"
+        icon="@drawable/ic_climb" />
+
+    <DataType
+        typeId="montee-bas"
+        displayName="@string/field_climb_bottom_name"
+        description="@string/field_climb_bottom_description"
+        graphical="true"
+        icon="@drawable/ic_climb" />
+
+    <!--
       Les cases de bilan. Elles tiennent dans une case ordinaire, et se posent une à une
       sur une page : c'est pour cela qu'elles existent séparément plutôt qu'en une page unique.
     -->

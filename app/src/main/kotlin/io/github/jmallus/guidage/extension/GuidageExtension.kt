@@ -9,15 +9,20 @@ import io.github.jmallus.guidage.settings.SettingsRepository
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.extension.DataTypeImpl
 import io.hammerhead.karooext.extension.KarooExtension
+import io.hammerhead.karooext.models.ActiveRidePage
+import io.hammerhead.karooext.models.RideProfile
 import io.hammerhead.karooext.models.RideState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -45,7 +50,19 @@ class GuidageExtension : KarooExtension(EXTENSION_ID, VERSION) {
             CompactDataType(provider, rideDataProvider, settingsRepository, extension),
             ProfileDataType(provider, settingsRepository, extension),
             MonteeDataType(provider, rideDataProvider, settingsRepository, extension),
+            MonteeDataType(provider, rideDataProvider, settingsRepository, extension, MoitieProfil.HAUT, pageActive),
+            MonteeDataType(provider, rideDataProvider, settingsRepository, extension, MoitieProfil.BAS, pageActive),
         ) + Bilan.entries.map { LevelDataType(it, provider, rideDataProvider, extension) }
+    }
+
+    /**
+     * La page affichée en sortie, dont les deux moitiés du profil scindé lisent la hauteur de
+     * l'autre. Écoutée seulement tant qu'un champ la demande.
+     */
+    private val pageActive: StateFlow<RideProfile.Page?> by lazy {
+        karooSystem.consumerFlow<ActiveRidePage>()
+            .map<ActiveRidePage, RideProfile.Page?> { it.page }
+            .stateIn(scope, SharingStarted.WhileSubscribed(), null)
     }
 
     override fun onCreate() {

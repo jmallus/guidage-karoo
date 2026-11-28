@@ -113,6 +113,10 @@
 
     <string name="field_climb_name">Profil de montée</string>
     <string name="field_climb_description">Le profil de montée seul, le même que celui de Ride + Climb dans une côte : ce qui arrive sur la portée réglée, et dans une côte la côte entière du pied au sommet, avec la distance et le dénivelé jusqu\'au sommet et la pente des 600 m qui viennent, comme le ClimbPro du Karoo.</string>
+    <string name="field_climb_top_name">Profil de montée (haut)</string>
+    <string name="field_climb_top_description">La moitié haute d\'un profil de montée deux fois plus haut. À poser pleine largeur, juste au-dessus de « Profil de montée (bas) » : les deux se lisent comme un seul champ.</string>
+    <string name="field_climb_bottom_name">Profil de montée (bas)</string>
+    <string name="field_climb_bottom_description">La moitié basse d\'un profil de montée deux fois plus haut. À poser pleine largeur, juste sous « Profil de montée (haut) » : les deux se lisent comme un seul champ.</string>
     <string name="pair_label_gear">RAPPORT</string>
     <string name="field_level_heart_name">Moyenne FC</string>
     <string name="field_level_heart_description">La fréquence cardiaque moyenne de la sortie, avec le maximum atteint juste à côté, sur un aplat de la couleur de la zone où la moyenne tombe. Une moyenne seule ne dit rien : c\'est son écart au maximum qui dit si la sortie fut régulière ou faite de coups de force. Tient dans une case ordinaire.</string>
