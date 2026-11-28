@@ -316,6 +316,7 @@ simulateur de bureau appellent **les mêmes**, et il n'existe donc nulle part un
 | Itinéraire, profil, côtes, POI | événement `OnNavigationState` |
 | Position sur l'itinéraire | `DISTANCE_TO_DESTINATION` (distance totale − distance restante) |
 | Pente instantanée | `ELEVATION_GRADE` |
+| Rapport engagé (rangs et dentures) | `SHIFTING_GEARS`, quand le groupe électronique le publie |
 | Allure du coureur | mesurée en roulant sur `SMOOTHED_3S_AVERAGE_SPEED`, `ELEVATION_GRADE` et `SMOOTHED_3S_AVERAGE_POWER` |
 | Effort déjà produit | `ENERGY_OUTPUT`, que le Karoo intègre lui-même |
 | Zones et unités du coureur | événement `UserProfile` |
