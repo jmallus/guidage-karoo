@@ -233,6 +233,43 @@ class Simulateur(
     )
 
     /**
+     * Maquette : le profil de montée réparti sur deux champs empilés, « haut » et « bas ».
+     *
+     * Les deux champs dessineraient le même profil sur un canevas fictif couvrant les deux
+     * emplacements et l'écart qui les sépare ; chacun n'en garderait que sa part. C'est ce que
+     * fait cette maquette : un rendu à la hauteur totale, découpé ensuite. La bande d'écart
+     * n'appartient à aucun champ — c'est le Karoo qui la peint — et la courbe y est perdue.
+     */
+    fun imageMonteeScindee(
+        secondes: Double,
+        hauteurHaut: Int = HAUTEUR_PROFIL,
+        hauteurBas: Int = HAUTEUR_PROFIL,
+        ecart: Int = ECART_CHAMPS,
+    ): Pair<Bitmap, Bitmap> {
+        val entier = imageMontee(secondes, hauteur = hauteurHaut + ecart + hauteurBas)
+        val haut = Bitmap.createBitmap(entier, 0, 0, LARGEUR, hauteurHaut)
+        val bas = Bitmap.createBitmap(entier, 0, hauteurHaut + ecart, LARGEUR, hauteurBas)
+        return haut to bas
+    }
+
+    /**
+     * Les deux moitiés telles que la page les montrerait, l'écart marqué d'un gris neutre
+     * pour qu'on voie où passe la couture.
+     */
+    fun imageMonteeScindeeSurPage(secondes: Double, ecart: Int = ECART_CHAMPS): Bitmap {
+        val (haut, bas) = imageMonteeScindee(secondes, ecart = ecart)
+        val page = Bitmap.createBitmap(LARGEUR, haut.height + ecart + bas.height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(page)
+        canvas.drawBitmap(haut, 0f, 0f, null)
+        canvas.drawRect(
+            0f, haut.height.toFloat(), LARGEUR.toFloat(), (haut.height + ecart).toFloat(),
+            android.graphics.Paint().apply { color = 0xFF5A5D60.toInt() },
+        )
+        canvas.drawBitmap(bas, 0f, (haut.height + ecart).toFloat(), null)
+        return page
+    }
+
+    /**
      * La côte en cours, telle que le Karoo la rapporterait.
      *
      * Le bandeau de côte du tableau de bord s'y adosse : sans elle il ne passerait jamais en
@@ -588,6 +625,14 @@ class Simulateur(
          * séparément.
          */
         val HAUTEUR_PROFIL: Int = HAUTEUR / 4
+
+        /**
+         * L'écart entre deux champs empilés, pour la maquette du profil scindé.
+         *
+         * **Non relevé** : c'est une supposition, à remplacer par la différence entre le haut du
+         * champ du bas et le bas du champ du haut, lue sur l'appareil.
+         */
+        const val ECART_CHAMPS: Int = 4
 
         /**
          * La hauteur de Ride compact : 478 × 192, relevée sur le Karoo 3 du coureur, en roulant,
