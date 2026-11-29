@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
+import androidx.glance.layout.ContentScale
 import io.github.jmallus.guidage.karoo.GuidanceProvider
 import io.github.jmallus.guidage.karoo.RideData
 import io.github.jmallus.guidage.karoo.RideDataProvider
@@ -85,7 +86,10 @@ class MonteeDataType(
                     }
                 }
                 .collect { bitmap ->
-                    val composed = glance.compose(context, DpSize.Unspecified) { BitmapField(bitmap) }
+                    // FillBounds et non Fit : la place réelle diffère de celle annoncée, et Fit
+                    // laissait des bandes vides de part et d'autre — relevé sur le Karoo avec le
+                    // profil scindé, dont les deux moitiés perdaient ainsi toute la largeur.
+                    val composed = glance.compose(context, DpSize.Unspecified) { BitmapField(bitmap, ContentScale.FillBounds) }
                     emitter.updateView(composed.remoteViews)
                 }
         }
