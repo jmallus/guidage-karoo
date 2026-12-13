@@ -230,6 +230,7 @@ class Simulateur(
             context, instantane(secondes), reglages(), preview = false,
             rideData = releve(secondes),
             nowMillis = departMillis + (secondes * 1_000).toLong(),
+            avecMesures = true,
         ),
         FieldPalette.of(context),
     )

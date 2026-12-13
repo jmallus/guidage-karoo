@@ -26,6 +26,7 @@ import io.github.jmallus.guidage.ui.GraphPoi
 import io.github.jmallus.guidage.ui.GuidanceZone
 import io.github.jmallus.guidage.ui.MapModel
 import io.github.jmallus.guidage.ui.MapPoi
+import io.github.jmallus.guidage.ui.Mesure
 import io.github.jmallus.guidage.ui.ProfileFieldModel
 import io.github.jmallus.guidage.ui.PreviewData
 import io.github.jmallus.guidage.ui.RouteGraphModel
@@ -143,9 +144,30 @@ object DashboardModels {
         preview: Boolean,
         rideData: RideData,
         nowMillis: Long,
+        /** Vrai pour le champ « Profil de montée », qui écrit aussi puissance et cœur. */
+        avecMesures: Boolean = false,
     ): ProfileFieldModel =
-        profileBand(context, snapshot, settings, preview, rideData, nowMillis)
-            .copy(rapport = GuidageModels.rapport(drivetrainModel(context, rideData)))
+        profileBand(context, snapshot, settings, preview, rideData, nowMillis).copy(
+            rapport = GuidageModels.rapport(drivetrainModel(context, rideData)),
+            mesures = if (avecMesures) mesuresMontee(rideData) else emptyList(),
+        )
+
+    /**
+     * Puissance sur 3 s et fréquence cardiaque, sur la couleur de leur zone.
+     *
+     * Toujours les deux, « -- » à défaut de capteur : une valeur absente ne doit pas faire
+     * glisser l'autre à sa place, où sa couleur la ferait prendre pour elle.
+     */
+    internal fun mesuresMontee(rideData: RideData): List<Mesure> = listOf(
+        Mesure(
+            rideData.power?.toInt()?.toString() ?: PLACEHOLDER,
+            rideData.power?.let { Zones.powerColor(it, rideData.powerZones) },
+        ),
+        Mesure(
+            rideData.heartRate?.toInt()?.toString() ?: PLACEHOLDER,
+            rideData.heartRate?.let { Zones.heartRateColor(it, rideData.heartRateZones) },
+        ),
+    )
 
     internal fun profileBand(
         context: Context,
