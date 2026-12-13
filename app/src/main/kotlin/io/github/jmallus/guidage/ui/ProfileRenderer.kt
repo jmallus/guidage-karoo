@@ -167,23 +167,39 @@ object ProfileRenderer {
         // Les cartouches prennent le coin haut droit, là où le profil écrit le rang d'une côte :
         // le rang est alors retiré du profil et écrit à leur gauche.
         val rang = model.rangeLabel
-        drawProfil(canvas, area, model.copy(rangeLabel = null), palette, encreMinimaleMm)
+        val finLibelle = drawProfil(canvas, area, model.copy(rangeLabel = null), palette, encreMinimaleMm)
         // De droite à gauche : le rapport, sur le jaune de l'itinéraire, puis les mesures dans
         // l'ordre inverse, pour qu'elles se lisent puissance, cœur, rapport.
+        val cartouches = listOfNotNull(model.rapport?.let { Mesure(it, KarooColors.LEMON_YELLOW) }) +
+            model.mesures.asReversed()
+        // Les cartouches rétrécissent plutôt que de couvrir la distance et le dénivelé écrits à
+        // gauche : relevé au simulateur, trois cartouches à leur taille mangeaient « +78 m ».
+        val hauteurPleine = hauteurCartouche(area, encreMinimaleMm, enTeteRapport(area))
+        val padding = (min(area.width(), area.height()) * 0.04f).coerceIn(2f, 8f)
+        fun largeur(h: Float) = cartouches.sumOf { 2.0 * positionLabelHalfWidth(it.texte, h) }.toFloat() +
+            (cartouches.size - 1) * h * ECART_CARTOUCHES
+        val dispo = area.right - padding - finLibelle - hauteurPleine * ECART_CARTOUCHES * 2
+        val hauteur = if (largeur(hauteurPleine) > dispo && dispo > 0f) {
+            hauteurPleine * dispo / largeur(hauteurPleine)
+        } else {
+            hauteurPleine
+        }
         var droite: Float? = null
         var derniere: RectF? = null
-        fun cartouche(texte: String, fond: Int) {
-            val b = drawCornerLabel(
-                canvas, area, texte, fond, encreMinimaleMm, enTeteRapport(area),
-                droite = droite, encre = Contrast.bestTextColor(fond),
-            )
+        cartouches.forEach { c ->
+            val fond = c.fond ?: palette.textPrimary
+            // L'encre sombre du compteur sur un fond clair, comme le rapport ; du blanc sinon.
+            val encre = if (Contrast.bestTextColor(fond) == Contrast.WHITE) Contrast.WHITE else POSITION_LABEL_INK
+            val b = drawCornerLabel(canvas, area, c.texte, fond, encreMinimaleMm, droite = droite, encre = encre, hauteurImposee = hauteur)
             droite = b.left - b.height() * ECART_CARTOUCHES
             derniere = b
         }
-        model.rapport?.let { cartouche(it, KarooColors.LEMON_YELLOW) }
-        model.mesures.asReversed().forEach { cartouche(it.texte, it.fond ?: palette.textPrimary) }
         val boite = derniere ?: return
-        rang?.let {
+        // Le rang ne s'écrit que s'il tient entre le libellé de gauche et les cartouches.
+        rang?.takeIf {
+            val corps = Paint().apply { textSize = boite.height(); typeface = Typeface.DEFAULT_BOLD }
+            boite.left - boite.height() * 0.4f - corps.measureText(it) >= finLibelle + boite.height() * ECART_CARTOUCHES
+        }?.let {
             val corps = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = boite.height()
                 typeface = Typeface.DEFAULT_BOLD
@@ -200,7 +216,7 @@ object ProfileRenderer {
         model: ProfileFieldModel,
         palette: Palette,
         encreMinimaleMm: Float,
-    ) {
+    ): Float {
         val width = area.width()
         val height = area.height()
         val padding = (min(width, height) * 0.04f).coerceIn(2f, 8f)
@@ -251,7 +267,7 @@ object ProfileRenderer {
         val scale = FisheyeScale(model.window.distanceSpan, compressed = model.compressed)
         if (model.window.isEmpty || !scale.usable || bottom <= top || right <= left) {
             drawEmpty(canvas, area, model.emptyMessage, palette)
-            return
+            return area.left
         }
 
         val positionX = model.positionDistance
@@ -289,13 +305,15 @@ object ProfileRenderer {
         }
         // Le trait de position remonte jusqu'à son étiquette, par-dessus l'écart.
         drawPositionMarker(canvas, positionX, if (etiquette != null) topEnTete else top, bottom)
+        var finLibelle = area.left
         if (entetes) {
             val corpsEnTete = if (model.climbZoom != null) enTete else labelSize
-            drawLabels(canvas, model, left, right, topEnTete, corpsEnTete, palette)
+            finLibelle = drawLabels(canvas, model, left, right, topEnTete, corpsEnTete, palette)
         }
         if (etiquette != null) {
             drawPositionLabel(canvas, etiquette, positionX, left, right, topEnTete, enTete, palette)
         }
+        return finLibelle
     }
 
     /**
@@ -354,11 +372,11 @@ object ProfileRenderer {
         /** Le bord droit de l'étiquette ; null pour le bord droit du bandeau. */
         droite: Float? = null,
         encre: Int = POSITION_LABEL_INK,
+        /** La hauteur à prendre, au lieu de celle qui se déduit du champ. */
+        hauteurImposee: Float? = null,
     ): RectF {
-        val height = area.height()
-        val padding = (min(area.width(), height) * 0.04f).coerceIn(2f, 8f)
-        val labelSize = max((height * 0.16f).coerceAtMost(26f), Lisibilite.corpsPourCapitale(encreMinimaleMm))
-        val hauteur = max(labelSize * POSITION_LABEL_SCALE, hauteurMin)
+        val padding = (min(area.width(), area.height()) * 0.04f).coerceIn(2f, 8f)
+        val hauteur = hauteurImposee ?: hauteurCartouche(area, encreMinimaleMm, hauteurMin)
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = encre
             textSize = hauteur * POSITION_LABEL_RATIO
@@ -373,6 +391,12 @@ object ProfileRenderer {
         canvas.drawRoundRect(boite, rayon, rayon, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fond })
         canvas.drawText(label, boite.centerX(), boite.centerY() - (text.descent() + text.ascent()) / 2f, text)
         return boite
+    }
+
+    /** La hauteur d'une étiquette de coin : celle de l'étiquette du compteur, au moins [hauteurMin]. */
+    private fun hauteurCartouche(area: RectF, encreMinimaleMm: Float, hauteurMin: Float): Float {
+        val labelSize = max((area.height() * 0.16f).coerceAtMost(26f), Lisibilite.corpsPourCapitale(encreMinimaleMm))
+        return max(labelSize * POSITION_LABEL_SCALE, hauteurMin)
     }
 
     /**
@@ -1064,7 +1088,7 @@ object ProfileRenderer {
         baseline: Float,
         labelSize: Float,
         palette: Palette,
-    ) {
+    ): Float {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             // En blanc dans une côte : distance, dénivelé et rang y sont ce qu'on vient lire,
             // et non des légendes du profil.
@@ -1080,6 +1104,8 @@ object ProfileRenderer {
             paint.textAlign = Paint.Align.RIGHT
             canvas.drawText(it, right, baseline - labelSize * 0.2f, paint)
         }
+        // Où finit le libellé de gauche, pour que les cartouches du coin ne le couvrent pas.
+        return left + (model.ascentLabel?.let { paint.measureText(it) } ?: 0f)
     }
 
     private fun drawEmpty(canvas: Canvas, area: RectF, message: String?, palette: Palette) {
