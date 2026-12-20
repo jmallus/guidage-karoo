@@ -262,6 +262,7 @@ class GuidanceProvider(
                     totalDistance = routeDistance,
                     profile = ElevationProfile.fromEncoded(routeElevationPolyline),
                     climbs = climbs.map { it.toRouteClimb() },
+                    climbsKaroo = climbs.map { it.toRouteClimb() },
                     pois = pois.flatMap { poi -> poi.toRoutePois(path, routeDistance) },
                     path = path,
                     // Le Karoo calcule lui-même le chemin du retour vers l'itinéraire et nous
@@ -281,6 +282,7 @@ class GuidanceProvider(
                     totalDistance = total,
                     profile = elevationProfile,
                     climbs = climbs.map { it.toRouteClimb() },
+                    climbsKaroo = climbs.map { it.toRouteClimb() },
                     pois = listOf(
                         RoutePoi(
                             id = destination.id,
