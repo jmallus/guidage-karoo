@@ -57,6 +57,13 @@
     <string name="status_connected">Connecté au Karoo</string>
     <string name="status_disconnected">Connexion au Karoo…</string>
     <string name="status_no_route">Aucun itinéraire chargé</string>
+    <string name="releve_title">Relevé d\'échelle (diagnostic des pentes)</string>
+    <string name="releve_none">Lancez la navigation d\'un itinéraire, puis revenez ici.</string>
+    <string name="releve_longueurs">Longueur annoncée %1$d m · tracé %2$d m · profil %3$s</string>
+    <string name="releve_ecart">Profil contre longueur annoncée : %1$s</string>
+    <string name="releve_profil_absent">absent</string>
+    <string name="releve_cotes">Côtes annoncées par le Karoo : %1$d · gardées sur le profil : %2$d</string>
+    <string name="releve_cote">Pied %1$d m, %2$d m : annoncée %3$s · profil %4$s · calage %5$s m → %6$s</string>
     <string name="status_remaining">Restant : %1$s</string>
     <string name="status_climb_current">Sommet dans %1$s (+%2$s)</string>
     <string name="status_climb_next">Prochaine côte dans %1$s : %2$s à %3$s</string>

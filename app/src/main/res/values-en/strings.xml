@@ -57,6 +57,13 @@
     <string name="status_connected">Connected to Karoo</string>
     <string name="status_disconnected">Connecting to Karoo…</string>
     <string name="status_no_route">No route loaded</string>
+    <string name="releve_title">Scale report (grade diagnostic)</string>
+    <string name="releve_none">Start navigating a route, then come back here.</string>
+    <string name="releve_longueurs">Announced length %1$d m · path %2$d m · profile %3$s</string>
+    <string name="releve_ecart">Profile against announced length: %1$s</string>
+    <string name="releve_profil_absent">missing</string>
+    <string name="releve_cotes">Climbs announced by the Karoo: %1$d · kept on the profile: %2$d</string>
+    <string name="releve_cote">Base %1$d m, %2$d m: announced %3$s · profile %4$s · shift %5$s m → %6$s</string>
     <string name="status_remaining">Remaining: %1$s</string>
     <string name="status_climb_current">Summit in %1$s (+%2$s)</string>
     <string name="status_climb_next">Next climb in %1$s: %2$s at %3$s</string>

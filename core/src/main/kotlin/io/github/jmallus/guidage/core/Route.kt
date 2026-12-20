@@ -44,6 +44,14 @@ data class Route(
      * qui part de la position et rejoint l'itinéraire plus loin.
      */
     val rejoinPath: List<GeoPoint> = emptyList(),
+    /**
+     * Les côtes telles que le Karoo les annonce à l'instant, avant mémoire et tri.
+     *
+     * [climbs] est passé par la mémoire des côtes et par la confrontation au profil : une côte
+     * que le profil ne porte pas en a disparu. C'est précisément celle-là que le relevé
+     * d'échelle doit voir, d'où cette liste à part, qui ne sert qu'à lui.
+     */
+    val climbsKaroo: List<RouteClimb> = emptyList(),
 )
 
 /** État d'une côte relativement à la position courante. */

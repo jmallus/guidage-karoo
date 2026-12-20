@@ -26,6 +26,7 @@ import io.github.jmallus.guidage.R
 import io.github.jmallus.guidage.core.Format
 import io.github.jmallus.guidage.core.Guidance
 import io.github.jmallus.guidage.core.GuidanceZoneType
+import io.github.jmallus.guidage.core.ReleveEchelle
 import io.github.jmallus.guidage.core.WPrimeSettings
 import io.github.jmallus.guidage.extension.Bilan
 import io.github.jmallus.guidage.extension.CompactDataType
@@ -66,6 +67,7 @@ fun GuidageScreen(viewModel: MainViewModel) {
                 )
             }
             StatusCard(connected, snapshot)
+            ReleveCard(snapshot)
             SettingsCard(settings, viewModel::update)
             FieldReportCard(fields)
             BasemapNotice()
@@ -154,6 +156,75 @@ private fun StatusCard(connected: Boolean, snapshot: GuidanceSnapshot) {
                         it.poi.name ?: stringResource(R.string.poi_generic),
                         Format.distance(it.distance, snapshot.units),
                     ),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Le relevé d'échelle : les longueurs de l'itinéraire selon chaque source, et ses côtes
+ * confrontées au profil (voir [ReleveEchelle]).
+ *
+ * C'est un diagnostic, pas un réglage. Nos cases de pente ont dit « négatif » là où le
+ * ClimbPro disait 5 %, et seuls les chiffres d'un vrai itinéraire diront laquelle des
+ * échelles se décale. Ils sont en mètres entiers : à cent kilomètres, l'écart qu'on cherche
+ * tient dans le dixième de kilomètre qu'un affichage arrondi effacerait.
+ */
+@Composable
+private fun ReleveCard(snapshot: GuidanceSnapshot) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.releve_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            val route = snapshot.state.route
+            if (route == null) {
+                Text(stringResource(R.string.releve_none), style = MaterialTheme.typography.bodyMedium)
+                return@Column
+            }
+            val releve = ReleveEchelle.releve(route)
+            val locale = Locale.getDefault()
+            fun pente(valeur: Double) = String.format(locale, "%.1f %%", valeur)
+            Text(
+                text = stringResource(
+                    R.string.releve_longueurs,
+                    releve.longueurAnnoncee.roundToInt(),
+                    releve.longueurTrace.roundToInt(),
+                    releve.longueurProfil?.let { "${it.roundToInt()} m" } ?: stringResource(R.string.releve_profil_absent),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            val profil = releve.longueurProfil
+            if (profil != null && releve.longueurAnnoncee > 0.0) {
+                Text(
+                    text = stringResource(
+                        R.string.releve_ecart,
+                        String.format(locale, "%+.2f %%", (profil / releve.longueurAnnoncee - 1.0) * 100.0),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Text(
+                text = stringResource(R.string.releve_cotes, releve.cotes.size, releve.cotesGardees),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            releve.cotes.forEach { cote ->
+                Text(
+                    text = stringResource(
+                        R.string.releve_cote,
+                        cote.debut.roundToInt(),
+                        cote.longueur.roundToInt(),
+                        pente(cote.penteAnnoncee),
+                        pente(cote.penteProfil),
+                        String.format(locale, "%+d", cote.calage.roundToInt()),
+                        pente(cote.penteCalee),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
