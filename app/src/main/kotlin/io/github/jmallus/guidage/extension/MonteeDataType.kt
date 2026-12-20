@@ -70,6 +70,7 @@ class MonteeDataType(
                         preview = config.preview && !snapshot.state.navigating,
                         rideData = rideData,
                         nowMillis = System.currentTimeMillis(),
+                        avecMesures = true,
                     )
                 }
                 .distinctUntilChanged()
