@@ -70,7 +70,7 @@ class MonteeDataType(
                         preview = config.preview && !snapshot.state.navigating,
                         rideData = rideData,
                         nowMillis = System.currentTimeMillis(),
-                                )
+                    )
                 }
                 .distinctUntilChanged()
                 .combine(rangsAutre()) { model, rangsAutre -> model to rangsAutre }
