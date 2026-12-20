@@ -97,8 +97,8 @@ data class ProfileFieldModel(
     val rapport: String? = null,
     /**
      * La puissance sur 3 s et la fréquence cardiaque, écrites à gauche du rapport, chacune sur
-     * la couleur de sa zone. Le profil de montée seul les porte : le tableau gravel et Ride +
-     * Climb les affichent déjà dans leurs cases. Vide pour ne rien écrire.
+     * la couleur de sa zone. Le profil de montée seul les porte, et hors côte seulement : le
+     * tableau gravel et Ride + Climb les affichent déjà dans leurs cases. Vide pour ne rien écrire.
      */
     val mesures: List<Mesure> = emptyList(),
 ) {

@@ -144,13 +144,18 @@ object DashboardModels {
         preview: Boolean,
         rideData: RideData,
         nowMillis: Long,
-        /** Vrai pour le champ « Profil de montée », qui écrit aussi puissance et cœur. */
+        /**
+         * Vrai pour le champ « Profil de montée », qui écrit aussi puissance et cœur — hors
+         * côte seulement : dans la vue de côte, le coureur ne veut que le rapport.
+         */
         avecMesures: Boolean = false,
-    ): ProfileFieldModel =
-        profileBand(context, snapshot, settings, preview, rideData, nowMillis).copy(
+    ): ProfileFieldModel {
+        val bande = profileBand(context, snapshot, settings, preview, rideData, nowMillis)
+        return bande.copy(
             rapport = GuidageModels.rapport(drivetrainModel(context, rideData)),
-            mesures = if (avecMesures) mesuresMontee(rideData) else emptyList(),
+            mesures = if (avecMesures && bande.climbZoom == null) mesuresMontee(rideData) else emptyList(),
         )
+    }
 
     /**
      * Puissance sur 3 s et fréquence cardiaque, sur la couleur de leur zone.
