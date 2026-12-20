@@ -95,15 +95,9 @@ data class ProfileFieldModel(
      * montée le portent ; le « Profil à venir » non.
      */
     val rapport: String? = null,
-    /**
-     * La puissance sur 3 s et la fréquence cardiaque, écrites à gauche du rapport, chacune sur
-     * la couleur de sa zone. Le profil de montée seul les porte : le tableau gravel et Ride +
-     * Climb les affichent déjà dans leurs cases. Vide pour ne rien écrire.
-     */
-    val mesures: List<Mesure> = emptyList(),
 ) {
-    /** Vrai quand des cartouches prennent le coin haut droit : rapport ou mesures. */
-    internal val cartouches: Boolean get() = rapport != null || mesures.isNotEmpty()
+    /** Vrai quand un cartouche prend le coin haut droit : le rapport. */
+    internal val cartouches: Boolean get() = rapport != null
 }
 
 /** Une valeur en cartouche, et la couleur de sa zone ; sans zone, le cartouche reste clair. */
@@ -168,10 +162,9 @@ object ProfileRenderer {
         // le rang est alors retiré du profil et écrit à leur gauche.
         val rang = model.rangeLabel
         val finLibelle = drawProfil(canvas, area, model.copy(rangeLabel = null), palette, encreMinimaleMm)
-        // De droite à gauche : le rapport, sur le jaune de l'itinéraire, puis les mesures dans
-        // l'ordre inverse, pour qu'elles se lisent puissance, cœur, rapport.
-        val cartouches = listOfNotNull(model.rapport?.let { Mesure(it, KarooColors.LEMON_YELLOW) }) +
-            model.mesures.asReversed()
+        // Le rapport, sur le jaune de l'itinéraire. Le profil de montée a porté aussi puissance
+        // et cœur à sa gauche ; le coureur les a retirés, la liste n'a plus qu'un cartouche.
+        val cartouches = listOfNotNull(model.rapport?.let { Mesure(it, KarooColors.LEMON_YELLOW) })
         // Les cartouches rétrécissent plutôt que de couvrir la distance et le dénivelé écrits à
         // gauche : relevé au simulateur, trois cartouches à leur taille mangeaient « +78 m ».
         val hauteurPleine = hauteurCartouche(area, encreMinimaleMm, enTeteRapport(area))
