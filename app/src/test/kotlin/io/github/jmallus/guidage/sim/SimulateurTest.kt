@@ -449,6 +449,10 @@ class SimulateurTest {
         assertTrue("la moitié basse est vide", couleursDistinctes(bas) > 6)
 
         ecrire(simulateur.imageMonteeScindeeSurPage(dansLaCote), File(dossier, "champ-montee-scinde.png"))
+        // Près de l'arrivée, la marque approche du bord droit : c'est là que la distance
+        // parcourue passait sous les cartouches.
+        val arrivee = instantA(simulateur.sortie, PreviewData.route.totalDistance - 150.0).secondes
+        ecrire(simulateur.imageMonteeScindeeSurPage(arrivee), File(dossier, "champ-montee-scinde-arrivee.png"))
     }
 
     /**

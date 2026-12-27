@@ -160,14 +160,16 @@ object ProfileRenderer {
         palette: Palette,
         encreMinimaleMm: Float = Lisibilite.ENCRE_MINIMALE_MM,
     ) {
+        val padding = (min(area.width(), area.height()) * 0.04f).coerceIn(2f, 8f)
         if (!model.cartouches) {
-            drawProfil(canvas, area, model, palette, encreMinimaleMm)
+            drawProfil(canvas, area, model, palette, encreMinimaleMm).etiquette
+                ?.let { drawPositionLabel(canvas, it, area.left + padding, area.right - padding, palette) }
             return
         }
         // Les cartouches prennent le coin haut droit, là où le profil écrit le rang d'une côte :
         // le rang est alors retiré du profil et écrit à leur gauche.
         val rang = model.rangeLabel
-        val finLibelle = drawProfil(canvas, area, model.copy(rangeLabel = null), palette, encreMinimaleMm)
+        val (finLibelle, etiquette) = drawProfil(canvas, area, model.copy(rangeLabel = null), palette, encreMinimaleMm)
         // De droite à gauche : le rapport, sur le jaune de l'itinéraire, puis les mesures dans
         // l'ordre inverse, pour qu'elles se lisent puissance, cœur, rapport.
         val cartouches = listOfNotNull(model.rapport?.let { Mesure(it, KarooColors.LEMON_YELLOW) }) +
@@ -175,10 +177,13 @@ object ProfileRenderer {
         // Les cartouches rétrécissent plutôt que de couvrir la distance et le dénivelé écrits à
         // gauche : relevé au simulateur, trois cartouches à leur taille mangeaient « +78 m ».
         val hauteurPleine = hauteurCartouche(area, encreMinimaleMm, enTeteRapport(area))
-        val padding = (min(area.width(), area.height()) * 0.04f).coerceIn(2f, 8f)
         fun largeur(h: Float) = cartouches.sumOf { 2.0 * positionLabelHalfWidth(it.texte, h) }.toFloat() +
             (cartouches.size - 1) * h * ECART_CARTOUCHES
-        val dispo = area.right - padding - finLibelle - hauteurPleine * ECART_CARTOUCHES * 2
+        // La distance parcourue compte comme un libellé de gauche : sa place lui est gardée.
+        val finEtiquette = etiquette
+            ?.let { area.left + padding + 2 * positionLabelHalfWidth(it.texte, it.hauteur) }
+            ?: area.left
+        val dispo = area.right - padding - max(finLibelle, finEtiquette) - hauteurPleine * ECART_CARTOUCHES * 2
         val hauteur = if (largeur(hauteurPleine) > dispo && dispo > 0f) {
             hauteurPleine * dispo / largeur(hauteurPleine)
         } else {
@@ -195,6 +200,11 @@ object ProfileRenderer {
             derniere = b
         }
         val boite = derniere ?: return
+        // L'étiquette s'arrête contre les cartouches au lieu de passer dessous : relevé en
+        // sortie, la distance disparaissait dès que la marque approchait du bord droit.
+        etiquette?.let {
+            drawPositionLabel(canvas, it, area.left + padding, boite.left - boite.height() * ECART_CARTOUCHES, palette)
+        }
         // Le rang ne s'écrit que s'il tient entre le libellé de gauche et les cartouches.
         rang?.takeIf {
             val corps = Paint().apply { textSize = boite.height(); typeface = Typeface.DEFAULT_BOLD }
@@ -210,13 +220,28 @@ object ProfileRenderer {
         }
     }
 
+    /** Ce que le profil laisse à écrire dans l'en-tête, une fois les cartouches placés. */
+    private data class EnTete(
+        /** Où finit le libellé de gauche. */
+        val finLibelle: Float,
+        /** L'étiquette de position, ou null s'il n'y en a pas. */
+        val etiquette: Etiquette? = null,
+    )
+
+    /** L'étiquette de position : son texte, l'aplomb de la marque, son bas et sa hauteur. */
+    private data class Etiquette(val texte: String, val x: Float, val bas: Float, val hauteur: Float)
+
+    /**
+     * Dessine tout sauf l'étiquette de position, rendue à l'appelant : sa place dépend des
+     * cartouches, qui se placent après.
+     */
     private fun drawProfil(
         canvas: Canvas,
         area: RectF,
         model: ProfileFieldModel,
         palette: Palette,
         encreMinimaleMm: Float,
-    ): Float {
+    ): EnTete {
         val width = area.width()
         val height = area.height()
         val padding = (min(width, height) * 0.04f).coerceIn(2f, 8f)
@@ -267,7 +292,7 @@ object ProfileRenderer {
         val scale = FisheyeScale(model.window.distanceSpan, compressed = model.compressed)
         if (model.window.isEmpty || !scale.usable || bottom <= top || right <= left) {
             drawEmpty(canvas, area, model.emptyMessage, palette)
-            return area.left
+            return EnTete(area.left)
         }
 
         val positionX = model.positionDistance
@@ -310,39 +335,34 @@ object ProfileRenderer {
             val corpsEnTete = if (model.climbZoom != null) enTete else labelSize
             finLibelle = drawLabels(canvas, model, left, right, topEnTete, corpsEnTete, palette)
         }
-        if (etiquette != null) {
-            drawPositionLabel(canvas, etiquette, positionX, left, right, topEnTete, enTete, palette)
-        }
-        return finLibelle
+        return EnTete(finLibelle, etiquette?.let { Etiquette(it, positionX, topEnTete, enTete) })
     }
 
     /**
      * L'étiquette de position : une boîte claire aux coins ronds, posée sur l'en-tête à
      * l'aplomb de la marque, et le nombre en sombre dedans — le dessin du profil natif.
      *
-     * Elle est retenue dans le cadre quand la marque approche d'un bord ; le trait, lui,
-     * reste à l'aplomb, et c'est la boîte qui glisse.
+     * Elle est retenue entre [left] et [right] — le cadre, ou le premier cartouche — quand la
+     * marque approche d'un bord ; le trait, lui, reste à l'aplomb, et c'est la boîte qui glisse.
      */
     private fun drawPositionLabel(
         canvas: Canvas,
-        label: String,
-        positionX: Float,
+        etiquette: Etiquette,
         left: Float,
         right: Float,
-        top: Float,
-        labelSize: Float,
         palette: Palette,
     ) {
+        val (label, positionX, bas, hauteur) = etiquette
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = POSITION_LABEL_INK
-            textSize = labelSize * POSITION_LABEL_RATIO
+            textSize = hauteur * POSITION_LABEL_RATIO
             textAlign = Paint.Align.CENTER
             typeface = Typeface.DEFAULT_BOLD
         }
-        val demi = positionLabelHalfWidth(label, labelSize)
-        val centre = positionX.coerceIn(left + demi, right - demi)
-        val hauteur = labelSize
-        val boite = RectF(centre - demi, top - hauteur, centre + demi, top)
+        val demi = positionLabelHalfWidth(label, hauteur)
+        // Sur un champ trop étroit pour l'étiquette, le bord gauche l'emporte.
+        val centre = positionX.coerceIn(left + demi, max(left, right - 2 * demi) + demi)
+        val boite = RectF(centre - demi, bas - hauteur, centre + demi, bas)
         val rayon = hauteur * POSITION_LABEL_CORNER
         canvas.drawRoundRect(
             boite,
