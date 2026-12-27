@@ -6,9 +6,12 @@ import io.github.jmallus.guidage.core.ElevationProfile
 import io.github.jmallus.guidage.core.FisheyeScale
 import io.github.jmallus.guidage.core.Guidance
 import io.github.jmallus.guidage.core.ProfilePoint
+import io.github.jmallus.guidage.core.ProfileWindow
 import io.github.jmallus.guidage.core.Route
 import io.github.jmallus.guidage.core.RouteClimb
 import io.github.jmallus.guidage.core.RoutePoi
+import io.github.jmallus.guidage.extension.MoitieProfil
+import io.github.jmallus.guidage.extension.ProfilScinde
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -322,6 +325,78 @@ class ProfileRendererTest {
             "la teinte s'arrête en $derniere ; le second jalon, vers $second, manque",
             derniere!! >= second - 2,
         )
+    }
+
+    /**
+     * Sur le profil scindé, un plat posé à la couture reste visible.
+     *
+     * Relevé en sortie : la crête disparaissait sur plusieurs centaines de mètres en passant
+     * d'un champ à l'autre, parce que la bande jetée entre les deux était plus haute qu'elle.
+     */
+    @Test
+    fun `une crete a la couture du profil scinde ne disparait pas`() {
+        val hauteur = 160
+        val x = 100
+        var altitude = 30.0
+        while (altitude <= 50.0) {
+            val plat = listOf(ProfilePoint(0.0, altitude), ProfilePoint(1_000.0, altitude))
+            val modele = ProfileFieldModel(
+                window = ProfileWindow(plat, 0.0, 1_000.0, 0.0, 80.0),
+                // Tout est derrière le coureur : la crête blanche, la plus fine, sans aplat.
+                positionDistance = 1_000.0,
+                compressed = false,
+                rapport = "40×16",
+            )
+            fun moitie(m: MoitieProfil): Bitmap {
+                val cadre = ProfilScinde.cadre(m, hauteur, rangs = 15, rangsAutre = 15)
+                val entier = ProfileRenderer.render(478, cadre.hauteurTotale, modele, palette)
+                return Bitmap.createBitmap(entier, 0, cadre.decalage, 478, hauteur)
+            }
+            fun encre(image: Bitmap, lignes: IntRange) = lignes.any { Color.alpha(image.getPixel(x, it)) > 0x80 }
+            // Ni l'en-tête ni l'axe : il ne reste que la crête dans cette colonne.
+            val visible = encre(moitie(MoitieProfil.HAUT), 60 until hauteur) ||
+                encre(moitie(MoitieProfil.BAS), 0 until hauteur - 60)
+            assertTrue("la crête à $altitude m tombe dans la couture", visible)
+            altitude += 0.2
+        }
+    }
+
+    /**
+     * La distance parcourue ne passe pas sous la puissance, le cœur et le rapport.
+     *
+     * Relevé en sortie : à l'approche de l'arrivée, la marque glisse vers la droite et son
+     * étiquette disparaissait sous les cartouches. Sa boîte claire doit garder toute sa
+     * largeur, où que soit le coureur.
+     */
+    @Test
+    fun `la distance parcourue reste entiere a cote des cartouches`() {
+        val plat = listOf(ProfilePoint(0.0, 40.0), ProfilePoint(1_000.0, 40.0))
+        fun largeurEtiquette(part: Double): Int {
+            val image = ProfileRenderer.render(
+                478,
+                324,
+                ProfileFieldModel(
+                    window = ProfileWindow(plat, 0.0, 1_000.0, 0.0, 80.0),
+                    positionDistance = part * 1_000.0,
+                    positionLabel = "162,5",
+                    compressed = false,
+                    rapport = "40×21",
+                    mesures = listOf(Mesure("1050", 0xFF2E7D5B.toInt()), Mesure("154", 0xFFD9737A.toInt())),
+                ),
+                palette,
+            )
+            // Une ligne au-dessus des chiffres, dans la boîte : l'aplat y est continu.
+            return (0 until image.width).count { image.getPixel(it, 12) == palette.textPrimary }
+        }
+
+        val entiere = largeurEtiquette(0.0)
+        assertTrue("l'étiquette n'est pas dessinée", entiere > 40)
+        for (centieme in 0..100 step 5) {
+            assertTrue(
+                "l'étiquette est couverte à $centieme % de la bande",
+                abs(largeurEtiquette(centieme / 100.0) - entiere) <= 2,
+            )
+        }
     }
 
     /** Rien à montrer : un message, et pas une bande vide qu'on prendrait pour une panne. */
