@@ -25,11 +25,12 @@ object ProfilScinde {
     /**
      * L'écart, en pixels, entre le bas d'un champ et le haut du champ posé dessous.
      *
-     * **Supposé, non relevé.** Le Karoo peint cette bande lui-même ; la courbe qui y passerait
-     * est perdue. Une valeur fausse se voit comme une marche à la couture : la corriger ici
-     * suffit, rien d'autre n'en dépend.
+     * Relevé sur une photo du Karoo 3 : la couture y mesure un pixel et une fraction. Le Karoo
+     * peint cette bande lui-même ; la courbe qui y passe est perdue. L'écart doit donc rester
+     * plus mince que la crête : à quatre pixels, valeur d'abord supposée, une crête presque
+     * plate s'effaçait en traversant la couture.
      */
-    const val ECART_PX = 4
+    const val ECART_PX = 1
 
     /** Le canevas fictif commun aux deux moitiés, et la place qu'y prend celle-ci. */
     data class Cadre(val hauteurTotale: Int, val decalage: Int)
