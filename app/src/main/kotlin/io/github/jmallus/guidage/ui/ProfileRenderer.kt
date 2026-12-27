@@ -514,7 +514,47 @@ object ProfileRenderer {
                 for (column in 1..split) lineTo(xs[column], ys[column])
                 lineTo(positionX, ys[split])
             }
+            // Dans une côte, les hachures aux couleurs de pente remplissent déjà cette part.
+            if (cote == null) {
+                val fait = Path(derriere).apply {
+                    lineTo(positionX, bottom)
+                    lineTo(xs[0], bottom)
+                    close()
+                }
+                drawFait(canvas, fait, xs[0], positionX, top, bottom)
+            }
             canvas.drawPath(derriere, crestPaint(palette.textPrimary, BEHIND_WIDTH))
+        }
+    }
+
+    /** Les remplissages proposés pour la part déjà parcourue, le temps de la planche. */
+    internal enum class RemplissageFait { AUCUN, HACHURES, GRIS, PLEIN }
+
+    /** Celui que le rendu emploie ; la planche du simulateur le fait varier. */
+    internal var remplissageFait = RemplissageFait.HACHURES
+
+    /** Remplit sous la crête la part déjà parcourue, hors côte. */
+    private fun drawFait(canvas: Canvas, forme: Path, gauche: Float, droite: Float, haut: Float, bas: Float) {
+        val aplat = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        when (remplissageFait) {
+            RemplissageFait.AUCUN -> Unit
+            RemplissageFait.GRIS -> canvas.drawPath(forme, aplat.apply { color = FAIT_GRIS })
+            RemplissageFait.PLEIN -> canvas.drawPath(forme, aplat.apply { color = FILL })
+            RemplissageFait.HACHURES -> {
+                val hachure = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = HATCH_WIDTH
+                    color = FILL
+                }
+                canvas.save()
+                canvas.clipPath(forme)
+                var trait = gauche - (bas - haut)
+                while (trait < droite) {
+                    canvas.drawLine(trait, bas, trait + (bas - haut), haut, hachure)
+                    trait += HATCH_STEP
+                }
+                canvas.restore()
+            }
         }
     }
 
@@ -1231,6 +1271,9 @@ object ProfileRenderer {
     /** Les hachures de la part montée : épaisseur du trait et pas entre deux traits (px). */
     private const val HATCH_WIDTH = 3f
     private const val HATCH_STEP = 9f
+
+    /** Le voile gris de la part parcourue, dans la planche. */
+    private const val FAIT_GRIS = 0x4DFFFFFF
 
     /**
      * Les cases de pente : hauteur en corps de graduation, blanc au-dessus, bordure, encre —
