@@ -453,6 +453,8 @@ class SimulateurTest {
         // parcourue passait sous les cartouches.
         val arrivee = instantA(simulateur.sortie, PreviewData.route.totalDistance - 150.0).secondes
         ecrire(simulateur.imageMonteeScindeeSurPage(arrivee), File(dossier, "champ-montee-scinde-arrivee.png"))
+        // Hors côte, à mi-sortie : la part parcourue hachurée et la suite pleine côte à côte.
+        ecrire(simulateur.imageMonteeScindeeSurPage(simulateur.sortie.duree / 2), File(dossier, "champ-montee-scinde-route.png"))
     }
 
     /**
