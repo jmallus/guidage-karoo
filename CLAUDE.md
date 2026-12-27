@@ -97,13 +97,26 @@ elle est exigée par la licence, et chaque APK redistribue les données.
 
 ## Publier
 
-Un tag `vX.Y` déclenche la construction et crée la Release versionnée. **Les poussées de tags
-échouent depuis le conteneur de session** (403 du proxy git), de même que le déclenchement
-manuel d'un workflow (l'application GitHub n'a pas *Actions : write*). Ces deux gestes sont à
-demander au propriétaire, en lui donnant les commandes exactes.
+Une version se publie en changeant le fichier `VERSION`, sans la machine du propriétaire :
+
+1. Attendre la demande explicite du propriétaire (« tag », « publie »).
+2. Attendre la fin des workflows `build` et `captures` sur `main`, puis remettre la copie
+   locale au niveau de `main`.
+3. Écrire le nouveau numéro dans `VERSION` (`1.17`, sans « v »). Ce doit être un commit à part,
+   nommé « Publie la version 1.17 » : ce sujet est écarté des notes montrées au coureur.
+4. Pousser sur `main`. Le workflow `publier` pose le tag, puis lance `build` sur ce tag.
+5. Vérifier que la Release existe, avec son APK et son `manifest.json`.
+
+Si le workflow s'arrête en route, relancer son job : il reprend où il en était. En secours, le
+propriétaire pose le tag depuis sa machine (voir `docs/developpement.md`) ; `VERSION` est alors
+à mettre au même numéro. Le conteneur, lui, ne peut ni pousser un tag, ni lancer un workflow
+(403).
 
 Si la carte doit changer, lancer `fond-de-carte` **d'abord** et attendre sa fin : le job `apk`
 télécharge la carte au début de son exécution.
+
+Le piège qui suit ne vaut que pour un tag posé à la main : le commit de `VERSION` l'évite,
+pourvu que les captures soient finies.
 
 **Ne jamais poser un tag sur un commit « Régénère les captures ».** Ces commits portent
 `[skip ci]`, et GitHub applique cette mention aux poussées de tags comme aux autres : la

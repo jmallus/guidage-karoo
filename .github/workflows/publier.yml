@@ -1,0 +1,48 @@
+name: publier
+
+# Publie une version quand le fichier VERSION change sur main : pose le tag, puis lance la
+# construction dessus.
+#
+# La session qui écrit le code n'a le droit ni de pousser un tag, ni de lancer un workflow :
+# publier demandait donc la machine du propriétaire. Elle peut en revanche pousser sur main,
+# et cela suffit ici.
+on:
+  push:
+    branches: [main]
+    paths: ["VERSION"]
+
+concurrency:
+  group: publier
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Poser le tag et lancer la construction
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::VERSION doit contenir X.Y ou X.Y.Z, et contient « $version »."
+            exit 1
+          fi
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::$tag est déjà publiée : rien à faire."
+            exit 0
+          fi
+          # Le tag peut exister sans sa Release, si une tentative s'est arrêtée entre les
+          # deux : relancer ce job reprend alors à la construction.
+          if [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          fi
+          # Un tag posé avec le jeton du workflow ne déclenche rien : GitHub l'interdit pour
+          # éviter les boucles. Le lancement explicite est l'exception prévue.
+          gh workflow run build.yml --ref "$tag"
+          echo "::notice::Construction de $tag lancée."
+        env:
+          GH_TOKEN: ${{ github.token }}

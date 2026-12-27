@@ -391,7 +391,12 @@ vide, jamais comme variable non définie.
 
 ### Publier une version
 
-Un tag `vX.Y.Z` déclenche la construction **et** crée la Release versionnée :
+Changer le numéro dans le fichier [`VERSION`](../VERSION), sur `main`, dans un commit à part
+nommé « Publie la version X.Y ». Le workflow `publier` pose le tag `vX.Y` sur ce commit, puis
+lance la construction, qui crée la Release. Attendre d'abord la fin du workflow `captures` :
+la Release montre les images du commit tagué.
+
+En secours, le tag se pose aussi à la main. Il déclenche la même construction :
 
 ```bash
 git fetch origin main
@@ -399,7 +404,8 @@ git tag v1.2 <le commit à taguer>
 git push origin v1.2
 ```
 
-Trois précautions, dont deux ont déjà coûté une publication.
+Trois précautions, dont deux ont déjà coûté une publication. Les deux premières ne concernent
+que le tag posé à la main.
 
 **Ne jamais taguer un commit « Régénère les captures ».** Ces commits demandent à GitHub de
 sauter la construction, et GitHub applique cette demande aux poussées de tags comme aux

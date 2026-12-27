@@ -3,7 +3,8 @@ name: build
 on:
   push:
     branches: ["**"]
-    # Un tag vX.Y publie une Release versionnée avec l'APK attaché.
+    # Un tag vX.Y publie une Release versionnée avec l'APK attaché. Il est posé d'ordinaire
+    # par le workflow « publier », qui lance celui-ci sur le tag par workflow_dispatch.
     tags: ["v*"]
   pull_request:
   # Permet de relancer la construction à la main depuis l'onglet Actions,
@@ -133,7 +134,8 @@ jobs:
           # aapt, et quelques lignes de shell coûtent moins qu'un outil de plus dans le job.
           # Le garde-fou du côté Gradle — un chiffre exigé après le « v », pour que les tags
           # « latest » et « carte » ne nomment pas une version — est inutile ici : ce
-          # workflow ne se déclenche que sur les tags « v* ».
+          # workflow ne se déclenche que sur les tags « v* », et « publier » n'en pose pas
+          # d'autres.
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             version="${GITHUB_REF_NAME#v}"
           else
@@ -174,7 +176,8 @@ jobs:
             #
             # Les changements sont pris en premier parent : les commits internes aux pull
             # requests répéteraient chacun le titre de leur fusion, et les régénérations de
-            # captures n'apprennent rien à qui roule.
+            # captures n'apprennent rien à qui roule, pas plus que le commit qui change
+            # VERSION pour publier.
             precedent=$(git describe --tags --abbrev=0 --match 'v[0-9]*' \
               "${GITHUB_REF_NAME}^" 2>/dev/null || true)
             #
@@ -197,7 +200,7 @@ jobs:
                         ;;
                     esac
                     echo "· ${titre:-$sujet}"
-                  done | grep -v 'Régénère les captures' | head -12 || true
+                  done | grep -vE 'Régénère les captures|Publie la version' | head -12 || true
               )
             fi
             [ -n "${changements:-}" ] || changements="Première version publiée."
