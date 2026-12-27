@@ -342,7 +342,7 @@ class ProfileRendererTest {
             val plat = listOf(ProfilePoint(0.0, altitude), ProfilePoint(1_000.0, altitude))
             val modele = ProfileFieldModel(
                 window = ProfileWindow(plat, 0.0, 1_000.0, 0.0, 80.0),
-                // Tout est derrière le coureur : la crête blanche, la plus fine, sans aplat.
+                // Tout est derrière le coureur : la crête blanche, la plus fine.
                 positionDistance = 1_000.0,
                 compressed = false,
                 rapport = "40×16",
@@ -352,13 +352,39 @@ class ProfileRendererTest {
                 val entier = ProfileRenderer.render(478, cadre.hauteurTotale, modele, palette)
                 return Bitmap.createBitmap(entier, 0, cadre.decalage, 478, hauteur)
             }
-            fun encre(image: Bitmap, lignes: IntRange) = lignes.any { Color.alpha(image.getPixel(x, it)) > 0x80 }
-            // Ni l'en-tête ni l'axe : il ne reste que la crête dans cette colonne.
+            // Du blanc, et non toute encre : les hachures jaunes sous la crête passeraient pour elle.
+            fun encre(image: Bitmap, lignes: IntRange) = lignes.any {
+                val pixel = image.getPixel(x, it)
+                Color.alpha(pixel) > 0x80 && Color.blue(pixel) > 0x80
+            }
+            // Ni l'en-tête ni l'axe : le seul blanc de cette colonne est la crête.
             val visible = encre(moitie(MoitieProfil.HAUT), 60 until hauteur) ||
                 encre(moitie(MoitieProfil.BAS), 0 until hauteur - 60)
             assertTrue("la crête à $altitude m tombe dans la couture", visible)
             altitude += 0.2
         }
+    }
+
+    /** Hors côte, ce qui est parcouru se hachure ; ce qui vient reste un aplat plein. */
+    @Test
+    fun `la part parcourue est hachuree et la suite pleine`() {
+        val plat = listOf(ProfilePoint(0.0, 60.0), ProfilePoint(1_000.0, 60.0))
+        val image = ProfileRenderer.render(
+            478,
+            160,
+            ProfileFieldModel(
+                window = ProfileWindow(plat, 0.0, 1_000.0, 0.0, 80.0),
+                positionDistance = 500.0,
+                compressed = false,
+            ),
+            palette,
+        )
+        // Une ligne à mi-hauteur, sous la crête et au-dessus de l'axe, loin de la marque.
+        fun peints(colonnes: IntRange) =
+            colonnes.count { Color.alpha(image.getPixel(it, 90)) > 0x40 } / colonnes.count().toDouble()
+        val derriere = peints(40..200)
+        assertTrue("la part parcourue n'est pas hachurée ($derriere)", derriere in 0.2..0.8)
+        assertEquals("la suite n'est pas pleine", 1.0, peints(280..440), 0.0)
     }
 
     /**

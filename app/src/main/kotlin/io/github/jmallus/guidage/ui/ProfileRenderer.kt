@@ -439,7 +439,7 @@ object ProfileRenderer {
     /**
      * La silhouette, à la manière du profil natif du Karoo : devant le coureur, un aplat du
      * jaune de l'itinéraire, voilé, sous une crête du même jaune, franc ; derrière lui, la
-     * crête seule, en blanc, sans aplat.
+     * crête en blanc sur des hachures du même jaune voilé, comme la part montée d'une côte.
      *
      * Elle a porté les couleurs de pente du Karoo, colonne par colonne, et les a perdues sur
      * demande après une sortie : sur la bande, elles faisaient une mosaïque là où l'on cherche
@@ -491,7 +491,7 @@ object ProfileRenderer {
         val cote = model.climbZoom
         if (cote != null) {
             // Pas de crête : le Climber du Karoo n'en trace pas, la limite des aplats la dessine.
-            drawGradeFill(canvas, window, cote, model.climbDetail, scale, xs, ys, first, left, right, bottom, positionX)
+            drawGradeFill(canvas, window, cote, model.climbDetail, scale, xs, ys, first, left, top, right, bottom, positionX)
         } else {
             val aplat = Path(devant).apply {
                 lineTo(xs[columns - 1], bottom)
@@ -521,41 +521,40 @@ object ProfileRenderer {
                     lineTo(xs[0], bottom)
                     close()
                 }
-                drawFait(canvas, fait, xs[0], positionX, top, bottom)
+                drawHachures(canvas, fait, xs[0], positionX, top, bottom, FILL)
             }
             canvas.drawPath(derriere, crestPaint(palette.textPrimary, BEHIND_WIDTH))
         }
     }
 
-    /** Les remplissages proposés pour la part déjà parcourue, le temps de la planche. */
-    internal enum class RemplissageFait { AUCUN, HACHURES, GRIS, PLEIN }
-
-    /** Celui que le rendu emploie ; la planche du simulateur le fait varier. */
-    internal var remplissageFait = RemplissageFait.HACHURES
-
-    /** Remplit sous la crête la part déjà parcourue, hors côte. */
-    private fun drawFait(canvas: Canvas, forme: Path, gauche: Float, droite: Float, haut: Float, bas: Float) {
-        val aplat = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        when (remplissageFait) {
-            RemplissageFait.AUCUN -> Unit
-            RemplissageFait.GRIS -> canvas.drawPath(forme, aplat.apply { color = FAIT_GRIS })
-            RemplissageFait.PLEIN -> canvas.drawPath(forme, aplat.apply { color = FILL })
-            RemplissageFait.HACHURES -> {
-                val hachure = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = HATCH_WIDTH
-                    color = FILL
-                }
-                canvas.save()
-                canvas.clipPath(forme)
-                var trait = gauche - (bas - haut)
-                while (trait < droite) {
-                    canvas.drawLine(trait, bas, trait + (bas - haut), haut, hachure)
-                    trait += HATCH_STEP
-                }
-                canvas.restore()
-            }
+    /**
+     * Les hachures de ce qui est monté ou parcouru, sous la crête [forme], jusqu'à [droite].
+     *
+     * Les mêmes dans une côte et hors côte : un seul signe pour dire « c'est fait ».
+     */
+    private fun drawHachures(
+        canvas: Canvas,
+        forme: Path,
+        depart: Float,
+        droite: Float,
+        haut: Float,
+        bas: Float,
+        couleur: Int,
+    ) {
+        val hachure = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = HATCH_WIDTH
+            color = couleur
         }
+        canvas.save()
+        canvas.clipPath(forme)
+        canvas.clipRect(depart, haut, droite, bas)
+        var trait = depart - (bas - haut)
+        while (trait < droite) {
+            canvas.drawLine(trait, bas, trait + (bas - haut), haut, hachure)
+            trait += HATCH_STEP
+        }
+        canvas.restore()
     }
 
     /**
@@ -578,6 +577,7 @@ object ProfileRenderer {
         ys: FloatArray,
         first: Int,
         left: Float,
+        top: Float,
         right: Float,
         bottom: Float,
         positionX: Float,
@@ -587,10 +587,6 @@ object ProfileRenderer {
         fun crestAt(x: Float) = ys[(x - first).toInt().coerceIn(0, ys.size - 1)]
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        val hachure = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = HATCH_WIDTH
-        }
         // Le profil montre toute la côte : à cent mètres, un col se peignait en soixante bandes
         // d'un pixel ou deux, la mosaïque qui avait fait retirer les couleurs du bandeau. Ses
         // tronçons s'allongent donc avec la côte — seize au plus —, quand les cases, dessous,
@@ -624,16 +620,7 @@ object ProfileRenderer {
             // Le tronçon sous les roues est coupé à l'aplomb du coureur : hachuré derrière, de
             // la couleur de sa pente, comme sur le Climber ; plein devant.
             val couleur = climbColor(pente)
-            canvas.save()
-            canvas.clipPath(troncon)
-            canvas.clipRect(left, 0f, positionX, bottom)
-            hachure.color = couleur
-            var trait = xa - (bottom - crestAt(xa))
-            while (trait < xb) {
-                canvas.drawLine(trait, bottom, trait + (bottom - 0f), 0f, hachure)
-                trait += HATCH_STEP
-            }
-            canvas.restore()
+            if (xa < positionX) drawHachures(canvas, troncon, xa, min(xb, positionX), top, bottom, couleur)
             canvas.save()
             canvas.clipRect(positionX, 0f, right, bottom)
             paint.color = couleur
@@ -1271,9 +1258,6 @@ object ProfileRenderer {
     /** Les hachures de la part montée : épaisseur du trait et pas entre deux traits (px). */
     private const val HATCH_WIDTH = 3f
     private const val HATCH_STEP = 9f
-
-    /** Le voile gris de la part parcourue, dans la planche. */
-    private const val FAIT_GRIS = 0x4DFFFFFF
 
     /**
      * Les cases de pente : hauteur en corps de graduation, blanc au-dessus, bordure, encre —

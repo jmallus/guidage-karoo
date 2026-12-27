@@ -453,28 +453,8 @@ class SimulateurTest {
         // parcourue passait sous les cartouches.
         val arrivee = instantA(simulateur.sortie, PreviewData.route.totalDistance - 150.0).secondes
         ecrire(simulateur.imageMonteeScindeeSurPage(arrivee), File(dossier, "champ-montee-scinde-arrivee.png"))
-    }
-
-    /** Planche provisoire : les remplissages proposés pour la part déjà parcourue, hors côte. */
-    @Test
-    fun `planche du remplissage de la part parcourue`() {
-        val simulateur = Simulateur(context)
-        val dossier = File("build/simulateur").apply { mkdirs() }
-        val moments = listOf(0.25, 0.4, 0.5, 0.6, 0.75).associate { "$it" to simulateur.sortie.duree * it } +
-            ("arrivee" to instantA(simulateur.sortie, PreviewData.route.totalDistance - 150.0).secondes)
-        val retenu = ProfileRenderer.remplissageFait
-        try {
-            for (style in ProfileRenderer.RemplissageFait.entries) {
-                ProfileRenderer.remplissageFait = style
-                for ((nom, secondes) in moments) {
-                    val base = "planche-fait-$nom-${style.name.lowercase()}"
-                    ecrire(simulateur.imageMontee(secondes), File(dossier, "$base-seul.png"))
-                    ecrire(simulateur.imageMonteeScindeeSurPage(secondes), File(dossier, "$base-scinde.png"))
-                }
-            }
-        } finally {
-            ProfileRenderer.remplissageFait = retenu
-        }
+        // Hors côte, à mi-sortie : la part parcourue hachurée et la suite pleine côte à côte.
+        ecrire(simulateur.imageMonteeScindeeSurPage(simulateur.sortie.duree / 2), File(dossier, "champ-montee-scinde-route.png"))
     }
 
     /**
